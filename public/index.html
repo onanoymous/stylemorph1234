@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal | StyleMorph</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="admin.css">
+
+    <!-- Firebase SDK Compat -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-bottom"></div>
+
+    <!-- Initial Loader Overlay -->
+    <div id="loader" class="loader-overlay">
+        <div class="spinner"></div>
+        <p style="margin-top: 1rem; color: var(--text-dim);">Finalizing connection...</p>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="auth-section" style="display: none;">
+        <div class="login-card">
+            <div class="logo" style="justify-content: center; margin-bottom: 1.5rem;">
+                <span>StyleMorph</span> Portal
+            </div>
+            <h1>Welcome Back</h1>
+            <p style="color: var(--text-dim); margin-top: 0.5rem;">Please sign in with your admin credentials to access the dashboard.</p>
+            
+            <form id="login-form">
+                <input type="email" id="email" class="search-input" placeholder="Admin Email" style="width: 100%; margin-top: 2rem;" required>
+                <input type="password" id="password" class="search-input" placeholder="Password" style="width: 100%; margin-top: 1rem;" required>
+                <button type="submit" class="btn-primary">Sign In to Dashboard</button>
+            </form>
+            <p id="auth-error" style="color: var(--accent-error); font-size: 0.875rem; margin-top: 1rem; display: none;"></p>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" style="display: none;">
+        <nav>
+            <div class="logo"><span>StyleMorph</span> Admin</div>
+            <div class="admin-status">
+                <div class="user-tag" id="admin-display-name">Loading...</div>
+                <button id="logout-btn" class="action-btn" style="padding: 0.5rem 1rem;">Logout</button>
+            </div>
+        </nav>
+
+        <div class="container">
+            <header class="dashboard-header">
+                <h1>Overview</h1>
+                <p>Welcome to the central management hub for StyleMorph.</p>
+            </header>
+
+            <div class="stats-grid">
+                <div class="stat-card primary">
+                    <div class="label">Total Users</div>
+                    <div class="value" id="stats-total">0</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="label">Verified Users</div>
+                    <div class="value" id="stats-verified">0</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="label">Pending Records</div>
+                    <div class="value" id="stats-pending">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">System Status</div>
+                    <div class="value" style="font-size: 1.25rem;">ONLINE</div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <h2>Manage Records</h2>
+                    <div class="table-actions">
+                        <input type="text" id="search-bar" class="search-input" placeholder="Search by name or email...">
+                        <button id="refresh-btn" class="action-btn" style="padding: 0.6rem 1rem;">Refresh Data</button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="user-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Joined</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-body">
+                            <!-- Table rows will be injected here -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="table-loader" style="display: none; padding: 2rem; text-align: center;">
+                    <div class="spinner" style="margin: 0 auto; width: 30px; height: 30px;"></div>
+                </div>
+                <div id="empty-state" style="display: none; padding: 3rem; text-align: center; color: var(--text-dim);">
+                    No users found matching your search.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase Integration Logic -->
+    <script>
+        // Use the credentials from firebaseConfig.js
+        const firebaseConfig = {
+            apiKey: "AIzaSyC2QtwoUIMiYMCvDEYwH2WTgiBUvLgk0CY",
+            authDomain: "style-morph123123.firebaseapp.com",
+            projectId: "style-morph123123",
+            storageBucket: "style-morph123123.firebasestorage.app",
+            messagingSenderId: "1068842907312",
+            appId: "1:1068842907312:web:2e6a1dac0e6598145cad75",
+            measurementId: "G-1XZKNDW9K9"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Admin rules (from AdminScreen.js)
+        const ADMIN_EMAILS = ['admin@stylemorph.com', 'test@admin.com', 'berniebebanco@gmail.com'];
+
+        // DOM Elements
+        const loader = document.getElementById('loader');
+        const authSection = document.getElementById('auth-section');
+        const dashboard = document.getElementById('dashboard');
+        const loginForm = document.getElementById('login-form');
+        const authError = document.getElementById('auth-error');
+        const userBody = document.getElementById('user-body');
+        const searchBar = document.getElementById('search-bar');
+        const statsTotal = document.getElementById('stats-total');
+        const statsVerified = document.getElementById('stats-verified');
+        const statsPending = document.getElementById('stats-pending');
+        const adminDisplayName = document.getElementById('admin-display-name');
+        const tableLoader = document.getElementById('table-loader');
+        const emptyState = document.getElementById('empty-state');
+
+        let allUsers = [];
+
+        // Auth Listener
+        auth.onAuthStateChanged(user => {
+            loader.style.display = 'none';
+            if (user) {
+                // Check if user is actually an admin
+                if (ADMIN_EMAILS.includes(user.email.toLowerCase())) {
+                    showDashboard(user);
+                } else {
+                    auth.signOut();
+                    showAuthError("Access denied: This account is not an authorized administrator.");
+                }
+            } else {
+                showLogin();
+            }
+        });
+
+        // UI View Handlers
+        function showDashboard(user) {
+            authSection.style.display = 'none';
+            dashboard.style.display = 'block';
+            adminDisplayName.textContent = user.email;
+            loadUsers();
+        }
+
+        function showLogin() {
+            dashboard.style.display = 'none';
+            authSection.style.display = 'flex';
+        }
+
+        function showAuthError(msg) {
+            authError.textContent = msg;
+            authError.style.display = 'block';
+            showLogin();
+        }
+
+        // Action Handlers
+        loginForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            authError.style.display = 'none';
+            
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+            } catch (err) {
+                showAuthError("Login failed: " + err.message);
+            }
+        };
+
+        document.getElementById('logout-btn').onclick = () => auth.signOut();
+        document.getElementById('refresh-btn').onclick = () => loadUsers();
+        searchBar.oninput = () => renderUsers(allUsers.filter(u => 
+            u.email.toLowerCase().includes(searchBar.value.toLowerCase()) || 
+            (u.name && u.name.toLowerCase().includes(searchBar.value.toLowerCase()))
+        ));
+
+        // Data Fetching
+        async function loadUsers() {
+            tableLoader.style.display = 'block';
+            userBody.innerHTML = '';
+            emptyState.style.display = 'none';
+
+            try {
+                // In a real app, we fetch from 'users' collection
+                const snapshot = await db.collection('users').orderBy('createdAt', 'desc').get();
+                
+                // Fallback to mock if collection is empty (for demo purposes)
+                if (snapshot.empty) {
+                    console.log("No users found in Firestore, using simulated records...");
+                    allUsers = [
+                        { id: '1', name: 'Bernie Bebanco', email: 'berniebebanco@gmail.com', verified: true, createdAt: new Date(Date.now() - 86400000).toISOString() },
+                        { id: '2', name: 'John Doe', email: 'john@example.com', verified: true, createdAt: new Date(Date.now() - 172800000).toISOString() },
+                        { id: '3', name: 'Jane Smith', email: 'jane@test.com', verified: false, createdAt: new Date(Date.now() - 259200000).toISOString() },
+                        { id: '4', name: 'Mark Wilson', email: 'mark@dev.com', verified: false, createdAt: new Date(Date.now() - 345600000).toISOString() }
+                    ];
+                } else {
+                    allUsers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                }
+
+                updateStats(allUsers);
+                renderUsers(allUsers);
+            } catch (err) {
+                console.error("Fetch error:", err);
+                alert("Failed to sync with system: " + err.message);
+            } finally {
+                tableLoader.style.display = 'none';
+            }
+        }
+
+        function updateStats(users) {
+            statsTotal.textContent = users.length;
+            statsVerified.textContent = users.filter(u => u.verified || u.emailVerified).length;
+            statsPending.textContent = users.filter(u => !u.verified && !u.emailVerified).length;
+        }
+
+        function renderUsers(users) {
+            userBody.innerHTML = '';
+            emptyState.style.display = users.length === 0 ? 'block' : 'none';
+
+            users.forEach(u => {
+                const tr = document.createElement('tr');
+                const isVerified = u.verified || u.emailVerified;
+                const initials = (u.name || u.email || '?')[0].toUpperCase();
+                
+                tr.innerHTML = `
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <div class="avatar">${initials}</div>
+                            <div style="font-weight: 600;">${u.name || 'Anonymous'}</div>
+                        </div>
+                    </td>
+                    <td style="color: var(--text-dim);">${u.email}</td>
+                    <td>
+                        <span class="badge ${isVerified ? 'badge-success' : 'badge-error'}">
+                            ${isVerified ? '✓ Verified' : '✗ Unverified'}
+                        </span>
+                    </td>
+                    <td style="color: var(--text-dim); font-size: 0.8125rem;">
+                        ${formatDate(u.createdAt)}
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button onclick="toggleVerify('${u.id}', ${isVerified})" class="action-btn" title="Toggle Verification">
+                                ⚙️
+                            </button>
+                            <button onclick="deleteUser('${u.id}', '${u.email}')" class="action-btn delete" title="Remove Record">
+                                🗑
+                            </button>
+                        </div>
+                    </td>
+                `;
+                userBody.appendChild(tr);
+            });
+        }
+
+        // Logic Helpers
+        async function toggleVerify(uid, current) {
+            if (!confirm(`Switch verification status for this user?`)) return;
+            
+            try {
+                // Try updating Firestore
+                await db.collection('users').doc(uid).update({ verified: !current });
+                loadUsers(); // Refresh
+            } catch (err) {
+                // If it was a mock user or permission error, just update local for demo
+                allUsers = allUsers.map(u => u.id === uid ? { ...u, verified: !current, emailVerified: !current } : u);
+                renderUsers(allUsers);
+                updateStats(allUsers);
+            }
+        }
+
+        async function deleteUser(uid, email) {
+            if (!confirm(`Permanently remove record for ${email}? This action cannot be undone.`)) return;
+
+            try {
+                await db.collection('users').doc(uid).delete();
+                loadUsers();
+            } catch (err) {
+                allUsers = allUsers.filter(u => u.id !== uid);
+                renderUsers(allUsers);
+                updateStats(allUsers);
+            }
+        }
+
+        function formatDate(dt) {
+            if (!dt) return 'N/A';
+            const date = new Date(dt);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Body Pose Detector</title>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow: hidden; background: #000; }
+        #container { position: relative; width: 100vw; height: 100vh; }
+        video, canvas { 
+            position: absolute; 
+            top: 0; left: 0; 
+            width: 100%; height: 100%; 
+            object-fit: cover; 
+        }
+        canvas { z-index: 2; }
+        #status {
+            position: absolute; top: 20px; left: 20px;
+            background: rgba(0,0,0,0.8); color: #0f0;
+            padding: 10px 15px; border-radius: 8px;
+            font-family: monospace; font-size: 12px; z-index: 3;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <video id="video" playsinline autoplay></video>
+        <canvas id="canvas"></canvas>
+        <div id="status">Initializing...</div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const isBackCamera = urlParams.get('isBackCamera') === 'true';
+        const flipHorizontal = urlParams.get('flipHorizontal') !== 'false';
+        const enableDrawing = urlParams.get('enableDrawing') === 'true';
+        const minDetectionConfidence = parseFloat(urlParams.get('minDetectionConfidence')) || 0.5;
+        const minTrackingConfidence = parseFloat(urlParams.get('minTrackingConfidence')) || 0.5;
+
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const status = document.getElementById('status');
+
+        let pose, camera;
+
+        const POSE_LANDMARKS = {
+            NOSE: 0,
+            LEFT_SHOULDER: 11,
+            RIGHT_SHOULDER: 12,
+            LEFT_HIP: 23,
+            RIGHT_HIP: 24,
+        };
+
+        function onResults(results) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (results.poseLandmarks) {
+                const lm = results.poseLandmarks;
+                
+                const bodyData = {
+                    shoulders: {
+                        left: { x: lm[11].x, y: lm[11].y, z: lm[11].z, visibility: lm[11].visibility },
+                        right: { x: lm[12].x, y: lm[12].y, z: lm[12].z, visibility: lm[12].visibility },
+                        center: {
+                            x: (lm[11].x + lm[12].x) / 2,
+                            y: (lm[11].y + lm[12].y) / 2,
+                            z: (lm[11].z + lm[12].z) / 2
+                        }
+                    },
+                    hips: {
+                        left: { x: lm[23].x, y: lm[23].y, z: lm[23].z, visibility: lm[23].visibility },
+                        right: { x: lm[24].x, y: lm[24].y, z: lm[24].z, visibility: lm[24].visibility },
+                        center: {
+                            x: (lm[23].x + lm[24].x) / 2,
+                            y: (lm[23].y + lm[24].y) / 2,
+                            z: (lm[23].z + lm[24].z) / 2
+                        }
+                    },
+                    neck: {
+                        center: {
+                            x: lm[0].x,
+                            y: lm[0].y + 0.05,
+                            z: lm[0].z
+                        }
+                    },
+                    torso: {
+                        width: Math.abs(lm[12].x - lm[11].x),
+                        height: Math.abs(lm[23].y - lm[11].y)
+                    },
+                    confidence: Math.min(lm[11].visibility, lm[12].visibility, lm[23].visibility, lm[24].visibility)
+                };
+
+                if (window.ReactNativeWebView) {
+                    window.ReactNativeWebView.postMessage(JSON.stringify(bodyData));
+                }
+
+                status.textContent = `Tracking: ${Math.round(bodyData.confidence * 100)}%`;
+                status.style.color = bodyData.confidence > 0.7 ? '#0f0' : '#ff0';
+
+                if (enableDrawing) {
+                    drawPose(lm);
+                }
+            } else {
+                status.textContent = 'No pose detected';
+                status.style.color = '#f00';
+            }
+        }
+
+        function drawPose(lm) {
+            const w = canvas.width, h = canvas.height;
+            
+            // Draw skeleton
+            const connections = [
+                [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
+                [11, 23], [12, 24], [23, 24], [23, 25], [25, 27],
+                [24, 26], [26, 28]
+            ];
+
+            ctx.strokeStyle = '#00ff00';
+            ctx.lineWidth = 3;
+
+            connections.forEach(([a, b]) => {
+                if (lm[a].visibility > 0.5 && lm[b].visibility > 0.5) {
+                    ctx.beginPath();
+                    ctx.moveTo(lm[a].x * w, lm[a].y * h);
+                    ctx.lineTo(lm[b].x * w, lm[b].y * h);
+                    ctx.stroke();
+                }
+            });
+
+            // Draw landmarks
+            ctx.fillStyle = '#ff0000';
+            lm.forEach(pt => {
+                if (pt.visibility > 0.5) {
+                    ctx.beginPath();
+                    ctx.arc(pt.x * w, pt.y * h, 5, 0, 2 * Math.PI);
+                    ctx.fill();
+                }
+            });
+
+            // Draw torso box
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(lm[11].x * w, lm[11].y * h);
+            ctx.lineTo(lm[12].x * w, lm[12].y * h);
+            ctx.lineTo(lm[24].x * w, lm[24].y * h);
+            ctx.lineTo(lm[23].x * w, lm[23].y * h);
+            ctx.closePath();
+            ctx.stroke();
+        }
+
+        async function init() {
+            try {
+                pose = new Pose({
+                    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${file}`
+                });
+
+                pose.setOptions({
+                    modelComplexity: 1,
+                    smoothLandmarks: true,
+                    enableSegmentation: false,
+                    minDetectionConfidence: minDetectionConfidence,
+                    minTrackingConfidence: minTrackingConfidence
+                });
+
+                pose.onResults(onResults);
+
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: isBackCamera ? 'environment' : 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                });
+
+                video.srcObject = stream;
+                video.onloadedmetadata = () => {
+                    video.play();
+                    processFrame();
+                };
+
+                status.textContent = 'Camera started';
+                status.style.color = '#0f0';
+            } catch (error) {
+                console.error('Init error:', error);
+                status.textContent = `Error: ${error.message}`;
+                status.style.color = '#f00';
+                
+                if (window.ReactNativeWebView) {
+                    window.ReactNativeWebView.postMessage(JSON.stringify({ error: error.message }));
+                }
+            }
+        }
+
+        async function processFrame() {
+            if (pose && video.readyState === 4) {
+                await pose.send({ image: video });
+            }
+            requestAnimationFrame(processFrame);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                video.srcObject?.getTracks().forEach(track => track.stop());
+            } else {
+                init();
+            }
+        });
+
+        init();
+    </script>
+</body>
+</html>

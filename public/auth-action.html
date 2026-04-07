@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StyleMorph - Authentication</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .logo {
+            font-size: 80px;
+            margin-bottom: 20px;
+            animation: bounce 2s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .brand {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 16px;
+            font-weight: 700;
+        }
+
+        .message {
+            color: #666;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .form-container {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            color: #334155;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            margin-bottom: 8px;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .password-requirements {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 16px;
+            text-align: left;
+        }
+
+        .password-requirements > p {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .requirement {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .requirement:last-child {
+            margin-bottom: 0;
+        }
+
+        .requirement-icon {
+            font-size: 14px;
+            color: #94a3b8;
+        }
+
+        .requirement-text {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .requirement.met .requirement-icon {
+            color: #22c55e;
+        }
+
+        .requirement.met .requirement-text {
+            color: #16a34a;
+        }
+
+        .success-icon {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: scaleIn 0.5s ease-out;
+        }
+
+        .success-icon::after {
+            content: '✓';
+            font-size: 60px;
+            color: white;
+            font-weight: bold;
+        }
+
+        @keyframes scaleIn {
+            from {
+                transform: scale(0);
+            }
+            to {
+                transform: scale(1);
+            }
+        }
+
+        .error-icon {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: shake 0.5s ease-out;
+        }
+
+        .error-icon::after {
+            content: '✕';
+            font-size: 60px;
+            color: white;
+            font-weight: bold;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .button {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 14px 32px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            width: 100%;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            border-radius: 16px;
+            padding: 24px;
+            margin-top: 24px;
+            text-align: left;
+            border: 1px solid #e2e8f0;
+        }
+
+        .info-box-title {
+            color: #334155;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-box p {
+            color: #475569;
+            font-size: 14px;
+            margin-bottom: 10px;
+            padding-left: 24px;
+            position: relative;
+        }
+
+        .info-box p::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .info-box p:last-child {
+            margin-bottom: 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            animation: progress 2s ease-out;
+        }
+
+        @keyframes progress {
+            from { width: 0%; }
+            to { width: 100%; }
+        }
+
+        .error-message {
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            text-align: left;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+            }
+            
+            .logo {
+                font-size: 60px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .brand {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- LOADING STATE: Shows while processing the action -->
+        <div id="loading-state">
+            <div class="logo">👕</div>
+            <div class="brand">StyleMorph</div>
+            <div class="spinner"></div>
+            <p class="message">Processing your request...</p>
+            <div class="progress-bar">
+                <div class="progress-fill"></div>
+            </div>
+        </div>
+
+        <!-- PASSWORD RESET FORM STATE: Shows password reset form -->
+        <div id="reset-form-state" class="hidden">
+            <div class="logo">🔐</div>
+            <div class="brand">StyleMorph</div>
+            <h1>Reset Your Password</h1>
+            <p class="message">Enter your new password below.</p>
+
+            <div id="error-container"></div>
+
+            <form id="reset-form" class="form-container">
+                <div>
+                    <label class="form-label" for="new-password">New Password</label>
+                    <input 
+                        type="password" 
+                        id="new-password" 
+                        class="form-input" 
+                        placeholder="Enter new password"
+                        minlength="6"
+                        required
+                        autocomplete="new-password"
+                    >
+                </div>
+
+                <div>
+                    <label class="form-label" for="confirm-password">Confirm Password</label>
+                    <input 
+                        type="password" 
+                        id="confirm-password" 
+                        class="form-input" 
+                        placeholder="Confirm new password"
+                        minlength="6"
+                        required
+                        autocomplete="new-password"
+                    >
+                </div>
+
+                <div class="password-requirements">
+                    <p>Password Requirements:</p>
+                    <div class="requirement" id="req-length">
+                        <span class="requirement-icon">○</span>
+                        <span class="requirement-text">At least 6 characters</span>
+                    </div>
+                    <div class="requirement" id="req-match">
+                        <span class="requirement-icon">○</span>
+                        <span class="requirement-text">Passwords match</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="button" id="submit-button">
+                    Reset Password
+                </button>
+            </form>
+        </div>
+
+        <!-- SUCCESS STATE: Shows when action completes successfully -->
+        <div id="success-state" class="hidden">
+            <div class="success-icon"></div>
+            <div class="brand">StyleMorph</div>
+            <h1 id="success-title">Success! 🎉</h1>
+            <p class="message" id="success-message"></p>
+            <button class="button" onclick="returnToApp()">
+                Return to App →
+            </button>
+            
+            <div class="info-box">
+                <div class="info-box-title" id="success-info-title">✨ What's Next?</div>
+                <div id="success-info-content"></div>
+            </div>
+        </div>
+
+        <!-- ERROR STATE: Shows when action fails -->
+        <div id="error-state" class="hidden">
+            <div class="error-icon"></div>
+            <div class="brand">StyleMorph</div>
+            <h1 id="error-title">Something Went Wrong</h1>
+            <p class="message" id="error-message"></p>
+            <button class="button" onclick="returnToApp()">
+                Return to App →
+            </button>
+            
+            <div class="info-box">
+                <div class="info-box-title">💡 What You Can Do</div>
+                <div id="error-info-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <script>
+        // =====================================================
+        // FIREBASE CONFIGURATION
+        // =====================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyC2QtwoUIMiYMCvDEYwH2WTgiBUvLgk0CY",
+            authDomain: "style-morph123123.firebaseapp.com",
+            projectId: "style-morph123123",
+            storageBucket: "style-morph123123.firebasestorage.app",
+            messagingSenderId: "1068842907312",
+            appId: "1:1068842907312:web:2e6a1dac0e6598145cad75",
+            measurementId: "G-1XZKNDW9K9"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // =====================================================
+        // GET URL PARAMETERS AND DEBUG
+        // =====================================================
+        const urlParams = new URLSearchParams(window.location.search);
+        const mode = urlParams.get('mode');
+        const actionCode = urlParams.get('oobCode');
+
+        // Debug logging - check browser console for these
+        console.log('=== FIREBASE AUTH ACTION DEBUG ===');
+        console.log('Full URL:', window.location.href);
+        console.log('Mode:', mode);
+        console.log('Action Code:', actionCode);
+        console.log('Action Code Present:', !!actionCode);
+        console.log('==================================');
+
+        // =====================================================
+        // MAIN ROUTER - Handles different action types
+        // =====================================================
+        async function handleAction() {
+            // Validate that we have required parameters
+            if (!actionCode) {
+                showError(
+                    'Invalid Link',
+                    'This link is missing required information. Please request a new link from the StyleMorph app.',
+                    '<p>Request a new verification or reset email</p><p>Make sure you clicked the complete link</p><p>Check your spam folder for the email</p>'
+                );
+                return;
+            }
+
+            if (!mode) {
+                showError(
+                    'Invalid Link',
+                    'This link is missing the action type. Please request a new link from the StyleMorph app.',
+                    '<p>Request a new verification or reset email</p><p>Contact support if the problem persists</p>'
+                );
+                return;
+            }
+
+            // Route to the appropriate handler based on mode
+            switch (mode) {
+                case 'verifyEmail':
+                    console.log('Handling email verification...');
+                    await handleEmailVerification();
+                    break;
+                case 'resetPassword':
+                    console.log('Handling password reset...');
+                    await handlePasswordReset();
+                    break;
+                case 'recoverEmail':
+                    console.log('Handling email recovery...');
+                    showError(
+                        'Email Recovery',
+                        'Email recovery must be handled in the StyleMorph app.',
+                        '<p>Open the StyleMorph app</p><p>Go to account settings</p><p>Contact support if you need help</p>'
+                    );
+                    break;
+                default:
+                    showError(
+                        'Unknown Action',
+                        `Unknown action type: ${mode}. Please request a new link from the StyleMorph app.`,
+                        '<p>Request a new verification or reset email</p><p>Contact support if the problem persists</p>'
+                    );
+            }
+        }
+
+        // =====================================================
+        // EMAIL VERIFICATION HANDLER
+        // =====================================================
+        async function handleEmailVerification() {
+            try {
+                console.log('Applying email verification code...');
+                
+                // Apply the verification code
+                await auth.applyActionCode(actionCode);
+                console.log('Email verification successful!');
+                
+                // Try to get user info
+                let userEmail = 'your email';
+                try {
+                    const info = await auth.checkActionCode(actionCode);
+                    userEmail = info.data.email || userEmail;
+                    console.log('Verified email:', userEmail);
+                } catch (infoError) {
+                    console.log('Could not fetch email info (already applied):', infoError.message);
+                }
+                
+                // Update Firestore if user is logged in
+                try {
+                    const user = auth.currentUser;
+                    if (user) {
+                        await db.collection('users').doc(user.uid).update({
+                            emailVerified: true,
+                            verifiedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                        console.log('Updated Firestore with verification status');
+                    }
+                } catch (firestoreError) {
+                    console.log('Firestore update skipped:', firestoreError.message);
+                }
+                
+                // Show success
+                showSuccess(
+                    'Email Verified!',
+                    'Awesome! Your email has been successfully verified. You\'re all set to start creating amazing garment designs with StyleMorph.',
+                    '<p>Return to the StyleMorph app</p><p>Click "I\'ve Verified My Email"</p><p>Start designing your dream garments!</p>'
+                );
+                
+                createConfetti();
+                
+            } catch (error) {
+                console.error('Email verification error:', error);
+                handleAuthError(error, 'email verification');
+            }
+        }
+
+        // =====================================================
+        // PASSWORD RESET HANDLER
+        // =====================================================
+        async function handlePasswordReset() {
+            try {
+                console.log('Verifying password reset code...');
+                
+                // Verify the reset code is valid
+                const email = await auth.verifyPasswordResetCode(actionCode);
+                console.log('Password reset code valid for:', email);
+                
+                // Show the password reset form
+                document.getElementById('loading-state').classList.add('hidden');
+                document.getElementById('reset-form-state').classList.remove('hidden');
+                
+            } catch (error) {
+                console.error('Password reset verification error:', error);
+                handleAuthError(error, 'password reset');
+            }
+        }
+
+        // =====================================================
+        // PASSWORD RESET FORM SUBMISSION
+        // =====================================================
+        const resetForm = document.getElementById('reset-form');
+        if (resetForm) {
+            resetForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const newPassword = document.getElementById('new-password').value;
+                const confirmPassword = document.getElementById('confirm-password').value;
+                const submitButton = document.getElementById('submit-button');
+                const errorContainer = document.getElementById('error-container');
+
+                // Clear previous errors
+                errorContainer.innerHTML = '';
+
+                // Validate passwords
+                if (newPassword.length < 6) {
+                    errorContainer.innerHTML = '<div class="error-message">Password must be at least 6 characters long.</div>';
+                    return;
+                }
+
+                if (newPassword !== confirmPassword) {
+                    errorContainer.innerHTML = '<div class="error-message">Passwords do not match. Please try again.</div>';
+                    return;
+                }
+
+                // Disable submit button and show loading
+                submitButton.disabled = true;
+                submitButton.textContent = 'Resetting Password...';
+
+                try {
+                    console.log('Confirming password reset...');
+                    
+                    // Confirm the password reset
+                    await auth.confirmPasswordReset(actionCode, newPassword);
+                    console.log('Password reset successful!');
+
+                    // Hide form and show success
+                    document.getElementById('reset-form-state').classList.add('hidden');
+                    showSuccess(
+                        'Password Reset!',
+                        'Your password has been successfully reset. You can now login with your new password.',
+                        '<p>Return to the StyleMorph app</p><p>Login with your new password</p><p>Start designing amazing garments!</p>'
+                    );
+
+                    createConfetti();
+
+                } catch (error) {
+                    console.error('Password reset error:', error);
+                    
+                    // Re-enable button
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'Reset Password';
+
+                    // Show specific error message
+                    let errorMsg = 'Failed to reset password. ';
+                    switch (error.code) {
+                        case 'auth/weak-password':
+                            errorMsg += 'Password is too weak. Try using a stronger password.';
+                            break;
+                        case 'auth/expired-action-code':
+                            errorMsg += 'This reset link has expired. Please request a new one.';
+                            break;
+                        case 'auth/invalid-action-code':
+                            errorMsg += 'This reset link is invalid or has already been used. Please request a new one.';
+                            break;
+                        default:
+                            errorMsg += error.message;
+                    }
+                    errorContainer.innerHTML = `<div class="error-message">${errorMsg}</div>`;
+                }
+            });
+        }
+
+        // =====================================================
+        // PASSWORD VALIDATION (Real-time)
+        // =====================================================
+        const newPasswordInput = document.getElementById('new-password');
+        const confirmPasswordInput = document.getElementById('confirm-password');
+        const reqLength = document.getElementById('req-length');
+        const reqMatch = document.getElementById('req-match');
+
+        function validatePassword() {
+            const password = newPasswordInput.value;
+            const confirm = confirmPasswordInput.value;
+
+            // Check length requirement
+            if (password.length >= 6) {
+                reqLength.classList.add('met');
+                reqLength.querySelector('.requirement-icon').textContent = '✓';
+            } else {
+                reqLength.classList.remove('met');
+                reqLength.querySelector('.requirement-icon').textContent = '○';
+            }
+
+            // Check match requirement (only if both fields have values)
+            if (password && confirm && password === confirm) {
+                reqMatch.classList.add('met');
+                reqMatch.querySelector('.requirement-icon').textContent = '✓';
+            } else {
+                reqMatch.classList.remove('met');
+                reqMatch.querySelector('.requirement-icon').textContent = '○';
+            }
+        }
+
+        if (newPasswordInput) {
+            newPasswordInput.addEventListener('input', validatePassword);
+        }
+        if (confirmPasswordInput) {
+            confirmPasswordInput.addEventListener('input', validatePassword);
+        }
+
+        // =====================================================
+        // SHOW SUCCESS STATE
+        // =====================================================
+        function showSuccess(title, message, infoHTML) {
+            hideAllStates();
+            document.getElementById('success-state').classList.remove('hidden');
+            document.getElementById('success-title').textContent = title;
+            document.getElementById('success-message').textContent = message;
+            document.getElementById('success-info-content').innerHTML = infoHTML;
+        }
+
+        // =====================================================
+        // SHOW ERROR STATE
+        // =====================================================
+        function showError(title, message, infoHTML) {
+            hideAllStates();
+            document.getElementById('error-state').classList.remove('hidden');
+            document.getElementById('error-title').textContent = title;
+            document.getElementById('error-message').textContent = message;
+            document.getElementById('error-info-content').innerHTML = infoHTML;
+        }
+
+        // =====================================================
+        // HANDLE AUTH ERRORS (with user-friendly messages)
+        // =====================================================
+        function handleAuthError(error, actionType) {
+            let message = '';
+            let suggestions = '';
+            
+            switch (error.code) {
+                case 'auth/expired-action-code':
+                    message = `⏰ This ${actionType} link has expired. Links are valid for 1 hour.`;
+                    suggestions = `<p>Request a new ${actionType} email from the app</p><p>Use the link within 1 hour of receiving it</p>`;
+                    break;
+                    
+                case 'auth/invalid-action-code':
+                    message = `🔗 This ${actionType} link is invalid or has already been used.`;
+                    suggestions = `<p>Request a new ${actionType} email</p><p>Make sure you're using the latest email</p><p>Each link can only be used once</p>`;
+                    break;
+                    
+                case 'auth/user-disabled':
+                    message = '🚫 This account has been disabled.';
+                    suggestions = '<p>Contact StyleMorph support for assistance</p><p>Check your email for account status notifications</p>';
+                    break;
+                    
+                case 'auth/user-not-found':
+                    message = '👤 No account found with this email.';
+                    suggestions = '<p>Make sure you registered in the StyleMorph app</p><p>Check if you used a different email address</p><p>Try registering a new account</p>';
+                    break;
+                    
+                default:
+                    message = `❌ ${actionType} failed: ${error.message}`;
+                    suggestions = `<p>Request a new ${actionType} email</p><p>Contact support if the problem persists</p>`;
+            }
+            
+            showError(`${actionType.charAt(0).toUpperCase() + actionType.slice(1)} Failed`, message, suggestions);
+        }
+
+        // =====================================================
+        // UTILITY FUNCTIONS
+        // =====================================================
+        function hideAllStates() {
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('reset-form-state').classList.add('hidden');
+            document.getElementById('success-state').classList.add('hidden');
+            document.getElementById('error-state').classList.add('hidden');
+        }
+
+        // =====================================================
+        // RETURN TO APP FUNCTION
+        // =====================================================
+        function returnToApp() {
+            // Determine the appropriate deep link based on mode
+            let appScheme = 'stylemorph://auth/';
+            if (mode === 'verifyEmail') {
+                appScheme += 'verified';
+            } else if (mode === 'resetPassword') {
+                appScheme += 'password-reset';
+            } else {
+                appScheme += 'action';
+            }
+            
+            console.log('Attempting to open app with:', appScheme);
+            
+            // Try to open the app
+            window.location.href = appScheme;
+            
+            // Fallback: Show message if app doesn't open
+            setTimeout(() => {
+                const actionText = mode === 'verifyEmail' 
+                    ? 'click "I\'ve Verified My Email"' 
+                    : 'login with your new password';
+                alert(`Please return to the StyleMorph app and ${actionText}.`);
+                
+                // Try to close the window/tab
+                window.close();
+            }, 1500);
+        }
+
+        // =====================================================
+        // CONFETTI ANIMATION (Celebration effect)
+        // =====================================================
+        function createConfetti() {
+            const colors = ['#667eea', '#764ba2', '#22c55e', '#f59e0b', '#ec4899'];
+            const confettiCount = 50;
+            
+            for (let i = 0; i < confettiCount; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.style.position = 'fixed';
+                    confetti.style.width = '10px';
+                    confetti.style.height = '10px';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.top = '-10px';
+                    confetti.style.borderRadius = '50%';
+                    confetti.style.pointerEvents = 'none';
+                    confetti.style.zIndex = '9999';
+                    confetti.style.opacity = '1';
+                    confetti.style.transition = 'all 3s ease-out';
+                    
+                    document.body.appendChild(confetti);
+                    
+                    // Animate confetti falling
+                    setTimeout(() => {
+                        confetti.style.top = '100vh';
+                        confetti.style.opacity = '0';
+                        confetti.style.transform = `translateX(${(Math.random() - 0.5) * 200}px) rotate(${Math.random() * 360}deg)`;
+                    }, 10);
+                    
+                    // Remove confetti after animation
+                    setTimeout(() => {
+                        confetti.remove();
+                    }, 3000);
+                }, i * 30);
+            }
+        }
+
+        // =====================================================
+        // INITIALIZE - Start handling the action
+        // =====================================================
+        window.addEventListener('load', () => {
+            console.log('Page loaded, starting action handler...');
+            handleAction();
+        });
+    </script>
+</body>
+</html>
